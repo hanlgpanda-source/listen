@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google AI Audio Studio - Full Voice Sync & Smart Vocab</title>
+    <style>
+        :root {
+            --primary-color: #1a73e8;
+            --primary-hover: #1557b0;
+            --success-color: #34a853;
+            --success-hover: #2b8c44;
+            --danger-color: #ea4335;
+            --dark-color: #202124;
+            --light-bg: #f8f9fa;
+            --border-color: #dadce0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f3f4;
+            margin: 0;
+            padding: 0;
+            color: var(--dark-color);
+        }
+
+        /* Navbar */
+        .navbar {
+            background-color: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            padding: 8px 24px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 4px;
+            color: #5f6368;
+            transition: all 0.2s;
+        }
+
+        .nav-btn.active {
+            background-color: #e8f0fe;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .main-container {
+            max-width: 800px;
+            margin: 25px auto;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        .page {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .home-hero { text-align: center; padding: 10px 0; }
+        .home-hero h1 { color: var(--primary-color); font-size: 26px; margin-bottom: 8px; }
+        .features-list {
+            margin-top: 25px;
+            background: var(--light-bg);
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        h2 { margin-top: 0; font-size: 20px; font-weight: 500; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
+        
+        .grid-config {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #3c4043; }
+        select, textarea {
+            width: 100%; padding: 10px; border: 1px solid var(--border-color);
+            border-radius: 4px; font-size: 14px; box-sizing: border-box; background-color: white;
+        }
+        select:focus, textarea:focus {
+            outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 2px rgba(26,115,232,0.1);
+        }
+
+        /* Vùng nạp dữ liệu thông minh */
+        .import-box {
+            background-color: #f8f9fa;
+            border: 1px dashed var(--primary-color);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        .btn-import {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 8px 16px;
+            font-size: 13px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+        .btn-import:hover { background-color: var(--primary-hover); }
+
+        /* Khối hội thoại (Audio Block) */
+        .speaker-block {
+            background-color: var(--light-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .speaker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 15px;
+        }
+
+        .speaker-selector-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .speaker-select-role {
+            font-weight: bold;
+            font-size: 13px;
+            color: var(--primary-color);
+            padding: 4px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            background-color: #fff;
+        }
+
+        .speaker-voice-select {
+            min-width: 250px;
+            max-width: 350px;
+            padding: 6px;
+            font-size: 12px;
+        }
+
+        .sync-badge {
+            background-color: #e8f0fe;
+            color: var(--primary-color);
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: 500;
+            border: 1px solid #c2e7ff;
+            transition: all 0.3s;
+        }
+
+        .btn-delete-block {
+            background: none; border: none; color: var(--danger-color);
+            font-size: 18px; cursor: pointer; padding: 0 5px;
+        }
+        .btn-delete-block:hover { color: #b71c1c; }
+
+        /* Điều khiển */
+        .controls { display: flex; gap: 12px; justify-content: center; margin: 25px 0; }
+        .btn { padding: 10px 24px; font-size: 14px; font-weight: 500; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-play { background-color: var(--primary-color); color: white; }
+        .btn-play:hover { background-color: var(--primary-hover); }
+        .btn-stop { background-color: #5f6368; color: white; }
+        .btn-stop:hover { background-color: #3c4043; }
+
+        /* Hộp từ vựng nâng cao */
+        .vocab-section { margin-top: 25px; padding-top: 20px; border-top: 1px dashed var(--border-color); }
+        .vocab-box {
+            background-color: #fef7e0;
+            border: 1px solid #feefc3; padding: 18px; border-radius: 6px; text-align: left;
+        }
+        .vocab-box h3 { margin-top: 0; color: #b06000; font-size: 16px; display: flex; align-items: center; gap: 8px;}
+        
+        .vocab-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .vocab-column-title {
+            font-weight: bold;
+            font-size: 13px;
+            text-transform: uppercase;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+            border-left: 3px solid #f2994a;
+            padding-left: 6px;
+        }
+
+        .vocab-item { 
+            margin-bottom: 8px; font-size: 14px; padding: 8px 12px; 
+            background: white; border-radius: 4px; border: 1px solid #fce8b2;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+        .vocab-item strong { color: var(--primary-color); font-size: 15px; }
+        .vocab-meta { font-size: 12px; color: #7f8c8d; font-style: italic; margin-top: 3px;}
+        .source-tag {
+            float: right;
+            background-color: #fff3cd;
+            color: #856404;
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-weight: bold;
+            border: 1px solid #ffeeba;
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <button class="nav-btn active" id="btn-home" onclick="switchPage('home')">🏠 Trang chủ Studio</button>
+    <button class="nav-btn" id="btn-listen" onclick="switchPage('listen')">🎙 Khu vực tạo Audio</button>
+</div>
+
+<div class="main-container">
+    
+    <div id="page-home" class="page active">
+        <div class="home-hero">
+            <h1>Google AI Audio Studio (Full Audio & Vocab Sync)</h1>
+            <p>Hệ thống phòng thu âm thông minh tích hợp tính năng đồng bộ giọng đọc hàng loạt và bộ dữ liệu từ vựng lớp 7 chuẩn.</p>
+        </div>
+        <div class="features-list">
+            <strong>📋 Các tính năng cốt lõi đang chạy song song:</strong>
+            <ul>
+                <li><strong>Đồng bộ giọng đọc hàng loạt (Voice Sync):</strong> Thay đổi giọng đọc của một nhân vật ở bất kỳ ô thoại nào sẽ cập nhật tự động toàn bộ kịch bản cho nhân vật đó.</li>
+                <li><strong>Bóc tách từ vựng tự động:</strong> Đối chiếu văn bản thực tế với học liệu VietJack và Lời Giải Hay để hiển thị đúng nghĩa từ vựng trọng tâm.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="page-listen" class="page">
+        <h2>Audio Script Studio</h2>
+        
+        <div class="grid-config">
+            <div class="form-group">
+                <label for="text-select">Chọn kịch bản/bài học mẫu:</label>
+                <select id="text-select" onchange="loadLessonTemplate()">
+                    <option value="dialogue_1">Hội thoại: Getting Started (Unit 6 - Global Success)</option>
+                    <option value="school_grounds">Độc thoại: Định nghĩa School Grounds</option>
+                    <option value="custom">-- Tùy chỉnh kịch bản tự do (Tự nhập văn bản lớp 7 bên dưới) --</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="speaker-count-select">Chế độ phòng thu:</label>
+                <select id="speaker-count-select" onchange="handleModeChange()">
+                    <option value="4">Chế độ Đối thoại (Nhiều nhân vật)</option>
+                    <option value="1">Chế độ Độc thoại (1 người đọc liên tục)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="import-box">
+            <label for="raw-script-input" style="color: var(--primary-color);">📥 Nhập / Thay đổi kịch bản thô tại đây để hệ thống tự động phân tích:</label>
+            <textarea id="raw-script-input" rows="4" placeholder="Dán văn bản tiếng Anh lớp 7 vào đây..."></textarea>
+            <button class="btn-import" onclick="processRawScriptInput()">⚡ Đồng bộ hóa dữ liệu kịch bản & Từ vựng</button>
+        </div>
+
+        <div class="form-group">
+            <label>Nội dung các phân cảnh lời thoại chi tiết:</label>
+            <div id="studio-script-container">
+                </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-play" onclick="playStudioEngine()">▶ Phát toàn bộ kịch bản</button>
+            <button class="btn btn-stop" onclick="stopAudio()">⏹ Dừng phát</button>
+        </div>
+
+        <div class="vocab-section">
+            <div class="vocab-box" id="vocab-box">
+                <h3>💡 Thống kê từ vựng thông minh (Tham chiếu dữ liệu VietJack & Lời Giải Hay):</h3>
+                
+                <div class="vocab-grid">
+                    <div>
+                        <div class="vocab-column-title">1. Từ vựng xuất hiện trong bài thoại của bạn:</div>
+                        <div id="vocab-matched-content"><em>Đang phân tích kịch bản...</em></div>
+                    </div>
+                    
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #fce8b2;">
+                        <div class="vocab-column-title">2. Từ vựng mở rộng khuyên dùng cho Unit 6 (A Visit to School):</div>
+                        <div id="vocab-extended-content"><em>Đang tải danh mục từ vựng mở rộng...</em></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // ĐÃ CẬP NHẬT: Thay đổi nội dung kịch bản mới cho ô Getting Started (dialogue_1)
+    const unitDataTemplates = {
+        dialogue_1: {
+            mode: "4",
+            rawText: "Phong: What are you doing, Mi?\nMi: I'm preparing to visit Binh Minh Lower Secondary School.\nPhong: Sounds great! I think that's one of the best schools in my neighbourhood. Who is going with you and when?\nMi: My teacher and my classmates. We're going in the afternoon.\nPhong: I see. What will you do there?\nMi: Well, I think we'll visit the school library, the computer room, and the gym. We'll meet the students and share ideas for a project in our English class.\nPhong: That's interesting. What else will you do there?\nMi: We'll meet the members of their Go Green Club and take photos of the school.\nPhong: Fantastic! So don't forget to take your camera.\nMi: I almost forgot. Thanks for reminding me."
+        },
+        school_grounds: {
+            mode: "1",
+            rawText: "School grounds mean the land and buildings belonging to a school. Students must keep the school grounds clean and safe."
+        },
+        custom: {
+            mode: "4",
+            rawText: "Teacher: Welcome to our school laboratory.\nNam: Wow, it is very modern! Look at all the equipment.\nTeacher: Be careful and always remember the safety rules."
+        }
+    };
+
+    // Bổ sung các từ khóa mới theo kịch bản của bạn (library, computer room, gym, camera, club...)
+    const SMART_VOCAB_DICT = [
+        { key: "prepare", word: "Prepare to/for", type: "(v)", mean: "Chuẩn bị để làm gì / cho cái gì", source: "VietJack", level: "Lớp 7" },
+        { key: "neighbourhood", word: "Neighbourhood", type: "(n)", mean: "Khu vực lân cận, xóm giềng", source: "Lời Giải Hay", level: "Lớp 7" },
+        { key: "library", word: "Library", type: "(n)", mean: "Thư viện", source: "VietJack", level: "Lớp 7 Trọng tâm" },
+        { key: "computer room", word: "Computer room", type: "(n)", mean: "Phòng máy tính", source: "VietJack", level: "Lớp 7 Trọng tâm" },
+        { key: "gym", word: "Gym", type: "(n)", mean: "Phòng tập thể dục / Nhà thể chất", source: "Lời Giải Hay", level: "Lớp 7 Trọng tâm" },
+        { key: "project", word: "Project", type: "(n)", mean: "Dự án, bài tập lớn", source: "VietJack", level: "Lớp 7" },
+        { key: "go green club", word: "Go Green Club", type: "(n)", mean: "Câu lạc bộ sống xanh / bảo vệ môi trường", source: "Lời Giải Hay", level: "Lớp 7 mở rộng" },
+        { key: "remind", word: "Remind / Reminding", type: "(v)", mean: "Nhắc nhở", source: "VietJack", level: "Lớp 7" },
+        { key: "facility", word: "Facilities", type: "(n/plural)", mean: "Cơ sở vật chất", source: "VietJack", level: "Lớp 7" },
+        { key: "laboratory", word: "Laboratory (Lab)", type: "(n)", mean: "Phòng thí nghiệm", source: "Lời Giải Hay", level: "Lớp 7" },
+        { key: "ground", word: "School grounds", type: "(n/plural)", mean: "Khuôn viên trường học", source: "Lời Giải Hay", level: "Lớp 7" },
+        { key: "equipment", word: "Equipment", type: "(n)", mean: "Trang thiết bị", source: "VietJack", level: "Lớp 7" }
+    ];
+
+    // CẬP NHẬT: Thay đổi tên hiển thị Nhân vật B thành Mi cho tương thích
+    const SPEAKERS_CONFIG = [
+        { id: 0, name: "Nhân vật A (Phong)" },
+        { id: 1, name: "Nhân vật B (Mi)" },
+        { id: 2, name: "Nhân vật C (Nam)" },
+        { id: 3, name: "Nhân vật D (Teacher)" }
+    ];
+
+    let speakerVoiceMap = { 0: "", 1: "", 2: "", 3: "" };
+
+    const textSelect = document.getElementById('text-select');
+    const speakerCountSelect = document.getElementById('speaker-count-select');
+    const rawScriptInput = document.getElementById('raw-script-input');
+    const studioScriptContainer = document.getElementById('studio-script-container');
+    const vocabMatchedContent = document.getElementById('vocab-matched-content');
+    const vocabExtendedContent = document.getElementById('vocab-extended-content');
+
+    let synth = window.speechSynthesis;
+    let playbackQueue = [];
+    let currentQueueIndex = 0;
+
+    function initializeDefaultVoices() {
+        const englishVoices = getEnglishVoices();
+        if(englishVoices.length > 0) {
+            speakerVoiceMap[0] = englishVoices[0].name;
+            speakerVoiceMap[1] = englishVoices[1 % englishVoices.length].name;
+            speakerVoiceMap[2] = englishVoices[2 % englishVoices.length].name;
+            speakerVoiceMap[3] = englishVoices[3 % englishVoices.length].name;
+        }
+    }
+
+    function switchPage(pageName) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        stopAudio();
+        if(pageName === 'home') {
+            document.getElementById('page-home').classList.add('active');
+            document.getElementById('btn-home').classList.add('active');
+        } else {
+            document.getElementById('page-listen').classList.add('active');
+            document.getElementById('btn-listen').classList.add('active');
+        }
+    }
+
+    function getEnglishVoices() {
+        if (typeof synth === 'undefined') return [];
+        return synth.getVoices().filter(v => v.lang.startsWith('en'));
+    }
+
+    function loadLessonTemplate() {
+        const selectedKey = textSelect.value;
+        const template = unitDataTemplates[selectedKey];
+        speakerCountSelect.value = template.mode;
+        rawScriptInput.value = template.rawText;
+        processRawScriptInput();
+    }
+
+    function handleModeChange() {
+        processRawScriptInput();
+    }
+
+    function processRawScriptInput() {
+        const rawText = rawScriptInput.value.trim();
+        const mode = speakerCountSelect.value;
+        let blocksParsed = [];
+
+        if (!rawText) {
+            renderStudioLayout([{ speaker: 0, text: "" }]);
+            extractAndDisplayVocab(""); 
+            return;
+        }
+
+        if (mode === "1") {
+            blocksParsed.push({ speaker: 0, text: rawText });
+        } else {
+            const lines = rawText.split('\n');
+            lines.forEach(line => {
+                if(line.trim() === "") return;
+                
+                if (line.includes(':')) {
+                    let parts = line.split(':');
+                    let namePrefix = parts[0].trim().toLowerCase();
+                    let dialogText = parts.slice(1).join(':').trim();
+                    
+                    let assignedSpeaker = 0; // Mặc định là Phong (Nhân vật A)
+                    if (namePrefix.includes('mi')) assignedSpeaker = 1; // Gán cho Mi (Nhân vật B)
+                    if (namePrefix.includes('nam')) assignedSpeaker = 2;
+                    if (namePrefix.includes('teacher') || namePrefix.includes('giáo viên')) assignedSpeaker = 3;
+
+                    blocksParsed.push({ speaker: assignedSpeaker, text: dialogText });
+                } else {
+                    let currentLength = blocksParsed.length;
+                    blocksParsed.push({ speaker: currentLength % 4, text: line.trim() });
+                }
+            });
+        }
+
+        if (speakerVoiceMap[0] === "") {
+            initializeDefaultVoices();
+        }
+
+        renderStudioLayout(blocksParsed);
+        extractAndDisplayVocab(rawText);
+    }
+
+    function syncVoiceForSpeaker(speakerId, newVoiceName) {
+        speakerVoiceMap[speakerId] = newVoiceName;
+        const blockElements = studioScriptContainer.querySelectorAll('.speaker-block');
+        blockElements.forEach(el => {
+            const idx = el.getAttribute('data-index');
+            const roleSelect = document.getElementById(`block-role-${idx}`);
+            if (roleSelect && parseInt(roleSelect.value) === parseInt(speakerId)) {
+                const voiceSelectCtrl = document.getElementById(`block-voice-${idx}`);
+                if (voiceSelectCtrl) {
+                    voiceSelectCtrl.value = newVoiceName;
+                    let badge = el.querySelector('.sync-badge');
+                    if(badge) {
+                        badge.textContent = "🔄 Đã đồng bộ giọng";
+                        badge.style.backgroundColor = "#e6f4ea";
+                        badge.style.color = "var(--success-color)";
+                        setTimeout(() => { 
+                            badge.textContent = "✓ Đồng bộ"; 
+                            badge.style.backgroundColor = "#e8f0fe";
+                            badge.style.color = "var(--primary-color)";
+                        }, 1200);
+                    }
+                }
+            }
+        });
+    }
+
+    function handleRoleChange(blockIndex, oldSpeakerId, newSpeakerId) {
+        const voiceSelectCtrl = document.getElementById(`block-voice-${blockIndex}`);
+        if(voiceSelectCtrl && speakerVoiceMap[newSpeakerId]) {
+            voiceSelectCtrl.value = speakerVoiceMap[newSpeakerId];
+        }
+    }
+
+    function renderStudioLayout(blocksArray) {
+        studioScriptContainer.innerHTML = '';
+        const mode = speakerCountSelect.value;
+        const englishVoices = getEnglishVoices();
+
+        if(blocksArray.length === 0) blocksArray = [{ speaker: 0, text: "" }];
+
+        blocksArray.forEach((block, index) => {
+            let blockDiv = document.createElement('div');
+            blockDiv.className = 'speaker-block';
+            blockDiv.setAttribute('data-index', index);
+            
+            let headerDiv = document.createElement('div');
+            headerDiv.className = 'speaker-header';
+            
+            let selectorBox = document.createElement('div');
+            selectorBox.className = 'speaker-selector-box';
+
+            if (mode === "4") {
+                let roleSelect = document.createElement('select');
+                roleSelect.className = 'speaker-select-role';
+                roleSelect.id = `block-role-${index}`;
+                
+                let currentSpeaker = block.speaker;
+                
+                SPEAKERS_CONFIG.forEach(cfg => {
+                    let opt = document.createElement('option');
+                    opt.value = cfg.id;
+                    opt.textContent = cfg.name;
+                    if(cfg.id === currentSpeaker) opt.selected = true;
+                    roleSelect.appendChild(opt);
+                });
+
+                roleSelect.onchange = function() {
+                    let previousSpeaker = currentSpeaker;
+                    currentSpeaker = parseInt(this.value);
+                    handleRoleChange(index, previousSpeaker, currentSpeaker);
+                };
+                selectorBox.appendChild(roleSelect);
+
+                let syncBadge = document.createElement('span');
+                syncBadge.className = 'sync-badge';
+                syncBadge.textContent = '✓ Đồng bộ';
+                selectorBox.appendChild(syncBadge);
+            } else {
+                let tagSpan = document.createElement('span');
+                tagSpan.className = 'speaker-tag';
+                tagSpan.textContent = `🎤 Người đọc:`;
+                selectorBox.appendChild(tagSpan);
+            }
+
+            let voiceSelect = document.createElement('select');
+            voiceSelect.id = `block-voice-${index}`;
+            voiceSelect.className = 'speaker-voice-select';
+            
+            if (englishVoices.length === 0) {
+                let opt = document.createElement('option');
+                opt.textContent = "Đang quét giọng AI...";
+                voiceSelect.appendChild(opt);
+            } else {
+                englishVoices.forEach((voice) => {
+                    let option = document.createElement('option');
+                    let isGoogle = voice.name.includes('Google') ? ' (Google)' : '';
+                    option.textContent = `${voice.name} - ${voice.lang}${isGoogle}`;
+                    option.value = voice.name;
+                    voiceSelect.appendChild(option);
+                });
+
+                if (speakerVoiceMap[block.speaker]) {
+                    voiceSelect.value = speakerVoiceMap[block.speaker];
+                }
+            }
+
+            voiceSelect.onchange = function() {
+                let currentSpeakerId = mode === "4" ? document.getElementById(`block-role-${index}`).value : 0;
+                syncVoiceForSpeaker(currentSpeakerId, this.value);
+            };
+
+            selectorBox.appendChild(voiceSelect);
+            headerDiv.appendChild(selectorBox);
+
+            if (blocksArray.length > 1) {
+                let btnDelete = document.createElement('button');
+                btnDelete.className = 'btn-delete-block';
+                btnDelete.innerHTML = '🗑';
+                btnDelete.onclick = () => deleteBlock(index);
+                headerDiv.appendChild(btnDelete);
+            }
+
+            blockDiv.appendChild(headerDiv);
+
+            let textCtrl = document.createElement('textarea');
+            textCtrl.id = `block-text-${index}`;
+            textCtrl.rows = mode === "1" ? 4 : 2;
+            textCtrl.value = block.text;
+            
+            textCtrl.oninput = () => {
+                extractAndDisplayVocab(getCurrentFullText());
+            };
+
+            blockDiv.appendChild(textCtrl);
+            studioScriptContainer.appendChild(blockDiv);
+        });
+    }
+
+    function getCurrentFullText() {
+        let combinedText = "";
+        const blockElements = studioScriptContainer.querySelectorAll('.speaker-block');
+        blockElements.forEach((el) => {
+            const idx = el.getAttribute('data-index');
+            combinedText += " " + document.getElementById(`block-text-${idx}`).value;
+        });
+        return combinedText;
+    }
+
+    function deleteBlock(index) {
+        let currentBlocks = [];
+        const blockElements = studioScriptContainer.querySelectorAll('.speaker-block');
+        blockElements.forEach((el) => {
+            const idx = el.getAttribute('data-index');
+            if(parseInt(idx) !== index) {
+                const textVal = document.getElementById(`block-text-${idx}`).value;
+                const roleSelect = document.getElementById(`block-role-${idx}`);
+                const speakerId = roleSelect ? parseInt(roleSelect.value) : 0;
+                currentBlocks.push({ speaker: speakerId, text: textVal });
+            }
+        });
+        renderStudioLayout(currentBlocks);
+        extractAndDisplayVocab(getCurrentFullText());
+    }
+
+    function extractAndDisplayVocab(text) {
+        vocabMatchedContent.innerHTML = '';
+        vocabExtendedContent.innerHTML = '';
+        
+        const lowerText = text.toLowerCase();
+        let matchedCount = 0;
+        let extendedCount = 0;
+
+        SMART_VOCAB_DICT.forEach(item => {
+            let vocabDiv = document.createElement('div');
+            vocabDiv.className = 'vocab-item';
+            vocabDiv.innerHTML = `
+                <span class="source-tag">${item.source}</span>
+                • <strong>${item.word}</strong> ${item.type}: ${item.mean}
+                <div class="vocab-meta">🎯 Phù hợp: ${item.level} | Chủ đề: Unit 6 (A Visit to School)</div>
+            `;
+
+            if (text && lowerText.includes(item.key)) {
+                matchedCount++;
+                vocabMatchedContent.appendChild(vocabDiv);
+            } else {
+                extendedCount++;
+                vocabExtendedContent.appendChild(vocabDiv);
+            }
+        });
+
+        if (matchedCount === 0) {
+            vocabMatchedContent.innerHTML = '<em>Chưa tìm thấy từ vựng Unit 6 nào xuất hiện trong đoạn hội thoại hiện tại.</em>';
+        }
+        if (extendedCount === 0) {
+            vocabExtendedContent.innerHTML = '<em>Đã dùng hết tất cả các từ vựng khuyên dùng của chủ đề này.</em>';
+        }
+    }
+
+    if (typeof synth !== 'undefined' && synth.onvoiceschanged !== undefined) {
+        synth.onvoiceschanged = () => { 
+            initializeDefaultVoices();
+            loadLessonTemplate(); 
+        };
+    }
+
+    function playStudioEngine() {
+        stopAudio();
+        playbackQueue = [];
+        currentQueueIndex = 0;
+
+        const blockElements = studioScriptContainer.querySelectorAll('.speaker-block');
+        blockElements.forEach((el) => {
+            const idx = el.getAttribute('data-index');
+            const textVal = document.getElementById(`block-text-${idx}`).value;
+            const voiceSelectCtrl = document.getElementById(`block-voice-${idx}`);
+            let chosenVoiceName = voiceSelectCtrl ? voiceSelectCtrl.value : "";
+
+            if(textVal.trim() !== "") {
+                playbackQueue.push({ text: textVal, voiceName: chosenVoiceName });
+            }
+        });
+
+        speakQueueLine();
+    }
+
+    function speakQueueLine() {
+        if (currentQueueIndex >= playbackQueue.length) return;
+
+        let currentItem = playbackQueue[currentQueueIndex];
+        let utterThis = new SpeechSynthesisUtterance(currentItem.text);
+        
+        const englishVoices = getEnglishVoices();
+        const targetedVoice = englishVoices.find(v => v.name === currentItem.voiceName);
+        if (targetedVoice) utterThis.voice = targetedVoice;
+        
+        utterThis.rate = 0.92;
+        utterThis.onend = function() {
+            currentQueueIndex++;
+            speakQueueLine();
+        };
+
+        synth.speak(utterThis);
+    }
+
+    function stopAudio() {
+        if (synth.speaking) synth.cancel();
+    }
+
+    setTimeout(() => { 
+        initializeDefaultVoices();
+        loadLessonTemplate(); 
+    }, 300);
+</script>
+
+</body>
+</html>
